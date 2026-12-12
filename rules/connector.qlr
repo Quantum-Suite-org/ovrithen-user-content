@@ -1,0 +1,69 @@
+module rules.falcon.connector;
+
+// Checks for a falcon-connector-mcp-<name>-<type>.py file. Run on that file only, with --no-builtin:
+//   qlint lint --no-builtin --rules rules/falcon/connector.qlr <file>
+// The hub also checks that a top-level TOOLS list and def call(name, arguments) exist (qlint cannot express
+// "this must be present" yet), so both checks must pass.
+
+rule connector_no_eval : error {
+    id      = "connector-no-eval";
+    langs   = [python];
+    message = "connectors must not call eval, exec, compile or __import__";
+
+    match call {
+        where callee.text == "eval" || callee.text == "exec" || callee.text == "compile" || callee.text == "__import__";
+        report node;
+    }
+
+    test "flags eval" {
+        input python = "x = eval(\"1 + 1\")";
+        expect findings = 1;
+    }
+
+    test "allows ordinary calls" {
+        input python = "x = len([1, 2])";
+        expect findings = 0;
+    }
+}
+
+rule connector_shell_review : warning {
+    id      = "connector-shell-review";
+    langs   = [python];
+    message = "shell or subprocess use needs owner review";
+
+    match call {
+        where callee.text == "os.system" || callee.text == "os.popen" || callee.text == "subprocess.run" || callee.text == "subprocess.call" || callee.text == "subprocess.Popen" || callee.text == "subprocess.check_output" || callee.text == "subprocess.check_call";
+        report node;
+    }
+
+    test "flags subprocess.run" {
+        input python = "import subprocess\nsubprocess.run([\"ls\"])";
+        expect findings = 1;
+    }
+
+    test "allows reading files" {
+        input python = "open(\"a.txt\").read()";
+        expect findings = 0;
+    }
+}
+
+rule connector_call_signature : error {
+    id      = "connector-call-signature";
+    langs   = [python];
+    message = "def call must take exactly (name, arguments)";
+
+    match function {
+        where name.text == "call" && parameters.text != "(name, arguments)";
+        report node;
+    }
+
+    test "flags a wrong call signature" {
+        input python = "def call(tool):\n    return {}";
+        expect findings = 1;
+    }
+
+    test "accepts def call(name, arguments)" {
+        input python = "def call(name, arguments):\n    return {}";
+        expect findings = 0;
+    }
+}
