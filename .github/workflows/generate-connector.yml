@@ -28,12 +28,12 @@ jobs:
       - name: Generate
         run: |
           mkdir -p connectors/generated/cloud connectors/results
-          UID=$(python -c "import json; print(json.load(open('request.json'))['uid'])")
+          REQ_UID=$(python -c "import json; print(json.load(open('request.json'))['uid'])")
           NAME=$(python -c "import json,re; print(re.sub(r'[^a-z0-9-]', '-', json.load(open('request.json'))['name'].lower()).strip('-'))")
-          if python tools/connector_gen.py request.json "connectors/generated/cloud/falcon-connector-mcp-${NAME}-cloud.py" > "connectors/results/${UID}.json"; then
+          if python tools/connector_gen.py request.json "connectors/generated/cloud/falcon-connector-mcp-${NAME}-cloud.py" > "connectors/results/${REQ_UID}.json"; then
             echo "generated"
           else
-            echo "not generated; reasons are in connectors/results/${UID}.json"
+            echo "not generated; reasons are in connectors/results/${REQ_UID}.json"
           fi
       - name: Commit the result
         run: |
