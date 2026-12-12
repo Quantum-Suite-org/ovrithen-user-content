@@ -1,0 +1,44 @@
+# Generates a cloud connector in GitHub Actions. Runs on workflow_dispatch with input "payload" (base64 JSON).
+# Writes connectors/generated/cloud/falcon-connector-mcp-<name>-cloud.py (waits for owner approval, like any file)
+# and connectors/results/<uid>.json with ok/method/reasons. The reasons are what the cloud gives Gemini if all methods fail.
+# Needs tools/connector_gen.py in the repo (copy it from falcon-hub-connector/hub/server/connector_gen.py).
+name: generate-connector
+on:
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: base64 JSON with uid, name, service, openapi_url, provider, tools_list
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Decode the request
+        env:
+          PAYLOAD: ${{ inputs.payload }}
+        run: |
+          python -c "import base64,json,os; d=json.loads(base64.b64decode(os.environ['PAYLOAD']).decode()); d.setdefault('type','cloud'); d['allow_run']=False; json.dump(d, open('request.json','w'))"
+      - name: Generate
+        run: |
+          mkdir -p connectors/generated/cloud connectors/results
+          UID=$(python -c "import json; print(json.load(open('request.json'))['uid'])")
+          NAME=$(python -c "import json,re; print(re.sub(r'[^a-z0-9-]', '-', json.load(open('request.json'))['name'].lower()).strip('-'))")
+          if python tools/connector_gen.py request.json "connectors/generated/cloud/falcon-connector-mcp-${NAME}-cloud.py" > "connectors/results/${UID}.json"; then
+            echo "generated"
+          else
+            echo "not generated; reasons are in connectors/results/${UID}.json"
+          fi
+      - name: Commit the result
+        run: |
+          git config user.name "ovrithen-generator"
+          git config user.email "generator@users.noreply.github.com"
+          git add connectors
+          git diff --cached --quiet || git commit -m "generate connector for request"
+          git push
