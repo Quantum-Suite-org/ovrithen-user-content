@@ -1,0 +1,46 @@
+name: connector-check
+
+# Checks every generated or uploaded connector file with qlint and the connector rules in rules/falcon/connector.qlr
+# (private repo Quantum-Suite-org/random-useful-stuff, read with the QLINT_SOURCE_TOKEN secret).
+# Errors fail the run. Warnings are shown and left for the owner to decide.
+on:
+  push:
+    paths: ["connectors/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  connector-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out falcon-user-content
+        uses: actions/checkout@v4
+
+      - name: Check out random-useful-stuff (qlint source)
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum-Suite-org/random-useful-stuff
+          token: ${{ secrets.QLINT_SOURCE_TOKEN }}
+          path: qlint-src
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build qlint
+        run: cargo build --release --package qlint-cli --bin qlint --manifest-path qlint-src/Cargo.toml
+
+      - name: Check connector files
+        run: |
+          fail=0
+          files=$(find connectors -name 'falcon-connector-mcp-*.py' 2>/dev/null || true)
+          if [ -z "$files" ]; then echo "no connector files to check"; exit 0; fi
+          for f in $files; do
+            echo "== $f"
+            out=$(qlint-src/target/release/qlint lint --no-builtin --rules qlint-src/rules/falcon/connector.qlr "$f" --format=text || true)
+            echo "$out" | grep -E '\[connector-' || echo "no connector findings"
+            if echo "$out" | grep -qE 'error: .*\[connector-'; then fail=1; fi
+          done
+          exit $fail
