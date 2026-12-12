@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "uid": "smoketest4",
+  "name": "nowhere-svc",
+  "type": "cloud",
+  "version": "1.0.0",
+  "connector_file": "falcon-connector-mcp-nowhere-svc-cloud.py",
+  "sha256": "",
+  "source": {
+    "kind": "cloud",
+    "ref": "https://api.nowhere.example.com"
+  },
+  "status": "waiting_for_fallback",
+  "reasons": [
+    "OpenAPI: no description given and none known for api.nowhere.example.com",
+    "endpoint catalog: nothing listed for api.nowhere.example.com",
+    "sign-in tool list: none from the upload"
+  ]
+}
