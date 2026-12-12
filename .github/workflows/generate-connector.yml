@@ -1,13 +1,9 @@
-# Generates a cloud connector in GitHub Actions. Runs on workflow_dispatch with input "payload" (base64 JSON).
-# Writes connectors/generated/cloud/falcon-connector-mcp-<name>-cloud.py (waits for owner approval, like any file)
-# and connectors/results/<uid>.json with ok/method/reasons. The reasons are what the cloud gives Gemini if all methods fail.
-# Needs tools/connector_gen.py in the repo (copy it from falcon-hub-connector/hub/server/connector_gen.py).
 name: generate-connector
 on:
   workflow_dispatch:
     inputs:
       payload:
-        description: base64 JSON with uid, name, service, openapi_url, provider, tools_list
+        description: base64 JSON with uid, name, version, service, openapi_url, tools_list
         required: true
         type: string
 permissions:
@@ -15,6 +11,9 @@ permissions:
 jobs:
   generate:
     runs-on: ubuntu-latest
+    env:
+      CLOUD_URL: https://ovrithen-hub-mcp.pages.dev
+      CALLBACK_TOKEN: ${{ secrets.CALLBACK_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,17 +23,9 @@ jobs:
         env:
           PAYLOAD: ${{ inputs.payload }}
         run: |
-          python -c "import base64,json,os; d=json.loads(base64.b64decode(os.environ['PAYLOAD']).decode()); d.setdefault('type','cloud'); d['allow_run']=False; json.dump(d, open('request.json','w'))"
-      - name: Generate
-        run: |
-          mkdir -p connectors/generated/cloud connectors/results
-          REQ_UID=$(python -c "import json; print(json.load(open('request.json'))['uid'])")
-          NAME=$(python -c "import json,re; print(re.sub(r'[^a-z0-9-]', '-', json.load(open('request.json'))['name'].lower()).strip('-'))")
-          if python tools/connector_gen.py request.json "connectors/generated/cloud/falcon-connector-mcp-${NAME}-cloud.py" > "connectors/results/${REQ_UID}.json"; then
-            echo "generated"
-          else
-            echo "not generated; reasons are in connectors/results/${REQ_UID}.json"
-          fi
+          python -c "import base64,json,os; open('request.json','w').write(base64.b64decode(os.environ['PAYLOAD']).decode())"
+      - name: Generate and record the result
+        run: python tools/record_generated.py request.json
       - name: Commit the result
         run: |
           git config user.name "ovrithen-generator"
@@ -42,3 +33,11 @@ jobs:
           git add connectors
           git diff --cached --quiet || git commit -m "generate connector for request"
           git push
+      - name: Call the cloud when every method failed
+        run: |
+          if [ -f fallback.json ]; then
+            curl -sS -X POST "$CLOUD_URL/api/connector/fallback" -H "x-ovrithen-callback: $CALLBACK_TOKEN" -H "content-type: application/json" --data @fallback.json
+            echo
+          else
+            echo "generated without the fallback"
+          fi
