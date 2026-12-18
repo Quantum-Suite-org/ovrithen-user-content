@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "uid": "tester123.qs",
+  "name": "qs",
+  "type": "cloud",
+  "version": "1.0.0",
+  "connector_file": "falcon-connector-mcp-qs-cloud.py",
+  "sha256": "",
+  "source": {
+    "kind": "cloud",
+    "ref": "tester123.qs"
+  }
+}
