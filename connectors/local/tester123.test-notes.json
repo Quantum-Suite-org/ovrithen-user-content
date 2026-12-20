@@ -18,7 +18,8 @@
     "files":  [
                   {
                       "path":  "server.py",
-                      "url":  "https://raw.githubusercontent.com/Quantum-Suite-org/ovrithen-user-content/main/packages/local/tester123.test-notes/server.py"
+                      "url":  "https://raw.githubusercontent.com/Quantum-Suite-org/ovrithen-user-content/main/packages/local/tester123.test-notes/server.py",
+                      "sha256":  "d6a93b1822923f5a24a077988a049d882d31c37e371b145a21aaa6f6f7b5e0b2"
                   }
               ]
 }
