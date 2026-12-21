@@ -4,12 +4,12 @@
     "name":  "test-notes",
     "type":  "local",
     "version":  "1.0.0",
-    "connector_file":  "falcon-connector-mcp-test-notes-local.py",
+    "connector_file":  "ovrithen-connector-mcp-test-notes-local.py",
     "sha256":  "9d30d0fc565d7f0241d744540bd6e919576a18c043b92fc25780dde4ff84282b",
-    "connector_url":  "https://raw.githubusercontent.com/Quantum-Suite-org/ovrithen-user-content/main/connectors/local/falcon-connector-mcp-test-notes-local.py",
+    "connector_url":  "https://raw.githubusercontent.com/Quantum-Suite-org/ovrithen-user-content/main/connectors/local/ovrithen-connector-mcp-test-notes-local.py",
     "source":  {
                    "kind":  "github",
-                   "ref":  "https://raw.githubusercontent.com/Quantum-Suite-org/ovrithen-user-content/main/connectors/local/falcon-connector-mcp-test-notes-local.py"
+                   "ref":  "https://raw.githubusercontent.com/Quantum-Suite-org/ovrithen-user-content/main/connectors/local/ovrithen-connector-mcp-test-notes-local.py"
                },
     "package":  {
                     "kind":  "github",
