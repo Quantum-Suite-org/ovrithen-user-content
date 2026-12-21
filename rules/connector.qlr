@@ -1,6 +1,6 @@
 module rules.falcon.connector;
 
-// Checks for a falcon-connector-mcp-<name>-<type>.py file. Run on that file only, with --no-builtin:
+// Checks for a ovrithen-connector-mcp-<name>-<type>.py file. Run on that file only, with --no-builtin:
 //   qlint lint --no-builtin --rules rules/falcon/connector.qlr <file>
 // The hub also checks that a top-level TOOLS list and def call(name, arguments) exist (qlint cannot express
 // "this must be present" yet), so both checks must pass.
